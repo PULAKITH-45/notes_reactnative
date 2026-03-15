@@ -1,24 +1,39 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function RootLayoutNav() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const segments = useSegments();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  useEffect(() => {
+    const inAuthGroup = segments[0] === 'screens' &&
+      (segments[1] === 'LoginScreen' || segments[1] === 'SignupScreen');
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+    if (!user && !inAuthGroup) {
+      router.replace('/screens/LoginScreen');
+    } else if (user && inAuthGroup) {
+      router.replace('/screens/NotesListScreen');
+    }
+  }, [user]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack>
+      <Stack.Screen name="screens/LoginScreen" options={{ title: 'Login', headerShown: false }} />
+      <Stack.Screen name="screens/SignupScreen" options={{ title: 'Signup', headerShown: false }} />
+      <Stack.Screen name="screens/NotesListScreen" options={{ title: 'My Notes' }} />
+      <Stack.Screen name="screens/AddNoteScreen" options={{ title: 'Add Note' }} />
+      <Stack.Screen name="screens/ProfileScreen" options={{ title: 'Profile' }} />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootLayoutNav />
+    </AuthProvider>
   );
 }
